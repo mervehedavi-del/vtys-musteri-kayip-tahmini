@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY 2_model_egit.py .
 COPY 3_api.py .
+COPY index.html .
 COPY churn_model.pkl .
 
 EXPOSE 8000
