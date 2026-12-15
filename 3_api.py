@@ -3,14 +3,15 @@ from pydantic import BaseModel
 import psycopg2
 import joblib
 import pandas as pd
+from fastapi.responses import FileResponse
 
 app = FastAPI(title="VTYS Müşteri Kayıp (Churn) Tahmin Sistemi")
 model, model_sutunlari = joblib.load("churn_model.pkl")
 
 def db_baglan():
     return psycopg2.connect(
-        host="localhost",
-        port="5433",
+        host="vtys-postgres",
+        port="5432",
         database="musteri_db",
         user="postgres",
         password="1234"
@@ -87,3 +88,6 @@ def musteri_ekle_ve_tahmin_et(veri: YeniMusteri):
         "kayip_olasiligi_yuzde": round(olasilik * 100, 2),
         "mesaj": "Müşteri ve yapay zeka tahmini PostgreSQL veritabanına kaydedildi."
     }
+@app.get("/")
+def ana_sayfa():
+    return FileResponse("index.html")
