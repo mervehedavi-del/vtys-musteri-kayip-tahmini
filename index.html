@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Churn Tahmin Sistemi</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 25px 8%;
+        }
+
+        header h1 { margin: 0 0 8px; }
+        header p { margin: 0; color: #cbd5e1; }
+
+        main {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px #0000000c;
+        }
+
+        h2 { color: #172554; margin-top: 0; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 7px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            margin-top: 20px;
+        }
+
+        button:hover { background: #1d4ed8; }
+
+        #sonuc {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 8px;
+            background: #eff6ff;
+            display: none;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th { background: #f8fafc; }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media (max-width: 650px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>VTYS Müşteri Kayıp Tahmin Sistemi</h1>
+    <p>PostgreSQL ve Random Forest ile müşteri kaybı risk analizi</p>
+</header>
+
+<main>
+
+    <section class="card">
+        <h2>Yeni Müşteri Analizi</h2>
+        <p>Müşteri bilgilerini girerek kayıp tahminini gerçekleştirin.</p>
+
+        <form id="musteriForm">
+            <div class="form-grid">
+
+                <div>
+                    <label>Müşteri Numarası</label>
+                    <input id="musteri_id" required placeholder="Örn: TEST1001">
+                </div>
+
+                <div>
+                    <label>Cinsiyet</label>
+                    <select id="cinsiyet">
+                        <option value="Male">Erkek</option>
+                        <option value="Female">Kadın</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Yaşlı Vatandaş</label>
+                    <select id="yasli_vatandas">
+                        <option value="0">Hayır</option>
+                        <option value="1">Evet</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Abonelik Süresi (Ay)</label>
+                    <input id="abonelik_suresi_ay" type="number" min="0" value="2" required>
+                </div>
+
+                <div>
+                    <label>Sözleşme Türü</label>
+                    <select id="sozlesme_turu">
+                        <option value="Month-to-month">Aylık</option>
+                        <option value="One year">Bir yıllık</option>
+                        <option value="Two year">İki yıllık</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Aylık Ücret</label>
+                    <input id="aylik_ucret" type="number" step="0.01" min="0" value="85.5" required>
+                </div>
+
+                <div>
+                    <label>Toplam Ücret</label>
+                    <input id="toplam_ucret" type="number" step="0.01" min="0" value="171" required>
+                </div>
+
+            </div>
+
+            <button type="submit">Müşteri Kaybı Tahmini Yap</button>
+        </form>
+
+        <div id="sonuc"></div>
+    </section>
+
+    <section class="card">
+        <h2>En Riskli 10 Müşteri</h2>
+        <button onclick="riskliMusterileriGetir()">Listeyi Yenile</button>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Müşteri No</th>
+                        <th>Sözleşme</th>
+                        <th>Aylık Ücret</th>
+                        <th>Tahmin</th>
+                        <th>Kayıp Olasılığı</th>
+                    </tr>
+                </thead>
+                <tbody id="riskTablosu">
+                    <tr><td colspan="5">Liste yüklenmedi.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    VTYS Projesi | Müşteri Kayıp Tahmin Sistemi
+</footer>
+
+<script>
+    const form = document.getElementById("musteriForm");
+    const sonuc = document.getElementById("sonuc");
+
+    form.addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const veri = {
+            musteri_id: document.getElementById("musteri_id").value,
+            cinsiyet: document.getElementById("cinsiyet").value,
+            yasli_vatandas: Number(document.getElementById("yasli_vatandas").value),
+            abonelik_suresi_ay: Number(document.getElementById("abonelik_suresi_ay").value),
+            sozlesme_turu: document.getElementById("sozlesme_turu").value,
+            aylik_ucret: Number(document.getElementById("aylik_ucret").value),
+            toplam_ucret: Number(document.getElementById("toplam_ucret").value)
+        };
+
+        sonuc.style.display = "block";
+        sonuc.textContent = "Tahmin yapılıyor...";
+
+        try {
+            const cevap = await fetch("/musteri-ekle-ve-tahmin-et", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(veri)
+            });
+
+            const sonucVerisi = await cevap.json();
+
+            if (!cevap.ok) {
+                throw new Error(sonucVerisi.detail || "İşlem başarısız.");
+            }
+
+            sonuc.innerHTML = `
+                <h3>Tahmin Sonucu</h3>
+                <p><strong>Müşteri:</strong> ${sonucVerisi.musteri_id}</p>
+                <p><strong>Kayıp Tahmini:</strong> ${sonucVerisi.kayip_tahmini}</p>
+                <p><strong>Kayıp Olasılığı:</strong> %${sonucVerisi.kayip_olasiligi_yuzde}</p>
+                <p>${sonucVerisi.mesaj}</p>
+            `;
+
+            riskliMusterileriGetir();
+
+        } catch (hata) {
+            sonuc.textContent = "Hata: " + hata.message;
+        }
+    });
+
+    async function riskliMusterileriGetir() {
+        const tablo = document.getElementById("riskTablosu");
+        tablo.innerHTML = "<tr><td colspan='5'>Yükleniyor...</td></tr>";
+
+        try {
+            const cevap = await fetch("/riskli-musteriler");
+            if (!cevap.ok) throw new Error("Liste alınamadı.");
+
+            const musteriler = await cevap.json();
+
+            tablo.innerHTML = "";
+
+            musteriler.forEach(m => {
+                const satir = document.createElement("tr");
+
+                const degerler = [
+                    m.musteri_id,
+                    m.sozlesme_turu,
+                    Number(m.aylik_ucret).toFixed(2),
+                    m.tahmin,
+                    "%" + (Number(m.kayip_olasiligi) * 100).toFixed(2)
+                ];
+
+                degerler.forEach(deger => {
+                    const hucre = document.createElement("td");
+                    hucre.textContent = deger;
+                    satir.appendChild(hucre);
+                });
+
+                tablo.appendChild(satir);
+            });
+
+            if (musteriler.length === 0) {
+                tablo.innerHTML = "<tr><td colspan='5'>Henüz kayıt bulunamadı.</td></tr>";
+            }
+
+        } catch (hata) {
+            tablo.innerHTML = "<tr><td colspan='5'>Liste yüklenemedi: " + hata.message + "</td></tr>";
+        }
+    }
+</script>
+
+</body>
+</html>
