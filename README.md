@@ -1,21 +1,49 @@
 # VTYS Müşteri Kayıp (Churn) Tahmin Sistemi
 
-Bu proje, **PostgreSQL** ilişkisel veritabanı yönetim sistemi ile **Random Forest** makine öğrenmesi algoritmasının çift yönlü entegrasyonunu gerçekleştiren uçtan uca bir karar destek sistemidir.
+## Proje Açıklaması
+Bu proje, PostgreSQL veritabanı ve Random Forest makine öğrenmesi algoritması kullanılarak müşteri kaybı (Churn) tahmini yapmak amacıyla geliştirilmiştir.
+
+Sistem, müşteri verilerini analiz ederek kayıp riski yüksek müşterileri belirler ve tahmin sonuçlarını veritabanında saklar.
+
+## Kullanılan Teknolojiler
+- Python
+- PostgreSQL
+- FastAPI
+- Pandas
+- Scikit-learn (Random Forest)
+- HTML, CSS, JavaScript
+- Docker
 
 ## Sistem Mimarisi ve Veri Akışı
 
 ```text
-+-------------------+       1. ETL (Veri Yükleme)       +-------------------------+
-|  IBM Telco Churn  | --------------------------------> |   PostgreSQL (Docker)   |
-|  Veri Seti (CSV)  |        (1_veri_yukle.py)          |  - musteriler           |
-+-------------------+                                   |  - tahmin_sonuclari     |
-                                                        +-------------------------+
-                                                           |                   ^
-                                   2. SQL SELECT           |                   | 3. SQL INSERT
-                                   (Eğitim Verisi)         v                   | (Tahmin Sonuçları)
-+-------------------+       4. REST API (HTTP/JSON)     +-------------------------+
-|   Swagger UI /    | <-------------------------------> |   Python ML & FastAPI   |
-|  İstemci Tarayıcı |      ([http://127.0.0.1:8000](http://127.0.0.1:8000))      |  - Random Forest Model  |
-+-------------------+                                   |  - 2_model_egit.py      |
-                                                        |  - 3_api.py             |
-                                                        +-------------------------+
+Kullanıcı
+   |
+   v
+Web Arayüzü (HTML/CSS/JavaScript)
+   |
+   v
+FastAPI (Python)
+   |
+   v
+Random Forest Modeli
+   |
+   v
+PostgreSQL Veritabanı
+   |
+   v
+Tahmin Sonuçları
+```
+
+## Proje Dosyaları
+- `1_veri_yukle.py`: Veri setini veritabanına yükler.
+- `2_model_egit.py`: Makine öğrenmesi modelini eğitir.
+- `3_api.py`: API ve web arayüzünü çalıştırır.
+- `index.html`: Kullanıcı arayüzü.
+- `Dockerfile`: Uygulamanın Docker yapılandırması.
+
+## Demo Videosu
+[YouTube Proje Tanıtım ve Demo Videosu](https://youtu.be/Ks4k63bSeqk)
+
+## Medium Yazısı
+[PostgreSQL ve Random Forest ile Müşteri Kayıp Tahmini](https://medium.com/@mervehedavi/postgresql-ve-random-forest-ile-müşteri-kayip-churn-tahmini-uçtan-uca-bir-sistem-5a5118cd07d1)
